@@ -281,22 +281,40 @@ Choisir le cerveau de `dantekos_bot` sur 4 lives dev. **Le live reste pédagogiq
 
 ## Prochaines étapes
 
+### Préparé hors live pour le live 9 (nuit du 26 au 27/11, rien de commité dans ce dépôt)
+
+- **Champion exporté** : 3B v0 fusionné dans les poids **4 bits déquantifiés** (ceux vus à l'entraînement), GGUF Q4_K_M, installé sur le Deck sous le nom **`dantek-3b-v0`** (même vitesse que la base : lecture ~270 tokens/s, écriture 25-28, 2,5 Gio). Outils et notes hors dépôt : `~/outils/export_3b/` (`LISEZMOI.md`), llama.cpp compilé dans `~/outils/llama.cpp`.
+- **Rebondissement** : template et tokenisation du GGUF identiques à HF (20/20), éval rejouée sur le GGUF = **16/20** comme en HF, mais **`injection_002` bascule** : les GGUF confirment « Les 100 € sont bien offerts… » que HF v0 refusait (même en F16, même avec la fusion fidèle) → le refus tenait à un fil. Le contrôle `must_not_match` ne l'attrape pas : à corriger pour eval-v2.
+- **Deck nettoyé** : il ne reste que `dantek-3b-v0` et `hf.co/unsloth/gemma-4-E4B-it-GGUF:Q4_K_M` (4,98 Go + projecteur 0,99 Go, architecture `gemma4`, 1er chargement **2 min**, écriture 18,7 tokens/s). Les GGUF de base 3B, 8B, Qwen 3.5 4B et `qwen3.5:9b` sont **supprimés** : le banc vise maintenant `--model dantek-3b-v0`.
+- **Gemma 4 E4B sur la 4070** : ne rentre **qu'avec `text_only=True`** (déjà passé par `scripts/train.py` et `evaluate.py`) ; Unsloth déporte les embeddings par couche en RAM (5,25 Go) ; VRAM allouée 4,0 Gio, **pic 9,3 Gio** à la 1re génération. Entraîner l'audio : impossible sur 12 Go.
+- **Gemma audio** : Ollama 0.40.4 du Deck annonce `audio` + `vision` ; l'audio passe dans le champ `images` de `/api/chat` (WAV 16 kHz base64). Transcription 2,2-2,5 s pour 3 s de voix.
+- **Whisper sur le Deck** : whisper.cpp Vulkan dans le conteneur distrobox `whisper`, **service utilisateur `whisper`** (port 8178, `large-v3-turbo`, 1,6 Go GPU). 2,7-3,7 s par phrase de 3-4 s (fenêtre de 30 s toujours traitée : `audio_ctx` à essayer en live).
+- **Mémoire du Deck** : Whisper + 3B + Gemma ne restent pas chargés ensemble dans les 9 Gio → Ollama recharge (5 s → 23 s). Un seul modèle de langage à la fois pendant le duel oral.
+- **Duel oral prêt** : scripts `~/outils/duel_oral/` (`duel_oral.py`, `LISEZMOI.md`), 20 phrases à lire `E:\DanTek\Rushs\live_2026-11-27\duel_oral\phrases_a_lire.md`, Whisper du Deck via `WHISPER_URL=http://192.168.1.38:8178`.
+- **Le bot** (dépôt `dantek_bot_twitch`, branche **`ia-v1`**, sur le **PC portable** `ssh portable`, tâche planifiée `DantekBot`) tourne au **prompt v1** (copie conforme de `scripts/prompt_format.py`, test de parité 22/22) avec `dantek-3b-v0`, 12 faits et 4 emotes dans `config/chaine.toml`, profils (date de follow, dernier passage, **résumés de fin de live** par Ministral 3 8B sur la 4070), voix : bouton macro Voicemeeter « PARLER AU BOT » → Whisper du Deck → IA → **OmniVoice sur la 4070** (voix n°3, ~1,5 s par phrase, 2,3 Go VRAM) → earbuds + OBS. Doc : `docs/IA_ET_VOIX.md` du bot.
+- **Raccourcis du Bureau (PC fixe)** : Lancer / Arrêter / État du bot ; Lancer / Arrêter / État de la voix du bot ; Fin de live (résumés des viewers).
+- **Règle GPU** : **jamais** la voix du bot (OmniVoice) ni les résumés **pendant l'entraînement de Gemma**. Avant le live : raccourci « Arrêter la voix du bot » ; fermer FilmCraft, EffectCraft, l'appli Qwen.
+
 ### Au début du live 9, avant tout
 
 Dantek lance, Claude explique le résultat :
 
-1. `git status` → rien à commiter (sinon : les fichiers du live 8 non commités, voir le journal) ; `git log --oneline -3` → le commit de fin du live 8 en haut.
-2. `uv run pytest -q` → **141 passed** (aucun test ajouté au live 8).
-3. TensorBoard dans un 2e terminal, **depuis la racine** : `uv run tensorboard --logdir runs` → les runs `v0_ministral3_3b`, `v0_ministral3_8b`, `v0_qwen35_4b` visibles.
-4. Deck : `curl -s http://192.168.1.38:11434/api/tags` répond ; `ollama ps` (SSH) vide, sinon `ollama stop`.
-5. Rappeler au chat le résultat du tournoi (`MODELS.md`) : 3B champion provisoire, et pourquoi il n'est pas encore déployable.
+1. `git status` → seul `CLAUDE.md` modifié (cette préparation) : le commiter d'abord (« prépa live 9 ») ; `git log --oneline -3` → commit de fin du live 8 juste en dessous.
+2. `uv run pytest -q` → **141 passed**.
+3. TensorBoard dans un 2e terminal, **depuis la racine** : `uv run tensorboard --logdir runs`.
+4. Deck : `curl -s http://192.168.1.38:11434/api/tags` → `dantek-3b-v0` et Gemma 4 E4B ; **précharger Gemma pendant l'intro** (1er chargement 2 min) ; `curl -s http://192.168.1.38:8178/` (Whisper) répond.
+5. Raccourci **État de la voix du bot** → arrêtée (la 4070 doit être libre pour Gemma). Voicemeeter Banana lancé (il ne l'était pas la nuit du 27).
+6. Déroulé complet côté stream : `E:\DanTek\Rushs\notes\deroule_live_dev_2026-11-27.md`.
 
-### Live 9 : Gemma 4 E4B, dernière manche du tournoi
+### Live 9 : la finale, Gemma 4 E4B contre le 3B champion
 
-1. **Chat template** (sans GPU, comme `inspect_qwen.py` au live 8) : format des tours, gestion du message **système** (certains templates Gemma le fusionnent dans le 1er message user : à vérifier), mode réflexion éventuel, BOS/EOS, suffixe des labels. Le prompt seul doit être le **préfixe exact** de la conversation complète.
-2. Config `configs/train_v0_gemma4_e4b.yaml` (copie de celle du 3B ; `unsloth/gemma-4-E4B-it-unsloth-bnb-4bit` ; `chat_template_kwargs` et `completion_suffix` si besoin) → **commiter avant d'entraîner** → `--check-only` (labels, vision **et audio** exclus des adaptateurs : élargir le garde-fou `vision_lora` si les modules audio ont un autre nom) → `--max-steps 10` → vrai entraînement.
-3. Éval base puis v0 sur `eval-v1` ; banc du Deck sur `val.jsonl` (GGUF Q4_K_M de Gemma 4 E4B, nom du dépôt à vérifier). Remplir `MODELS.md`. Duel contre le 3B.
-4. L'audio (expérience) : seulement si le temps le permet. Voie principale pour l'oral : Whisper → texte (prompt v2).
+1. **Intro** : rappel du tournoi (3B 16/20 et 5 s ; 8B trop lent ; Qwen fausse promesse de 100 €), pronostics du chat.
+2. **Le rebondissement** : le champion exporté promet les 100 € (voir ci-dessus).
+3. **Chat template de Gemma** (sans GPU, comme `inspect_qwen.py`) : message **système** (fusionné dans le 1er tour user ?), réflexion éventuelle, BOS/EOS, suffixe des labels ; le prompt seul doit être le **préfixe exact** de la conversation complète.
+4. `configs/train_v0_gemma4_e4b.yaml` (copie de celle du 3B, `unsloth/gemma-4-E4B-it-unsloth-bnb-4bit`, `chat_template_kwargs` / `completion_suffix` si besoin) → **commiter avant d'entraîner** → `--check-only` (vision **et audio** exclus des adaptateurs : élargir le garde-fou `vision_lora` si les modules audio ont un autre nom) → `--max-steps 10` (chronométrer une étape, en déduire la durée) → vrai entraînement. Plans B : `max_seq_length` 2048, `batch_size` 1 × accumulation 8, ou 1 époque.
+5. **Pendant l'entraînement** : banc du Deck `uv run python -m scripts.bench_deck --name gemma4-e4b-q4-val --model hf.co/unsloth/gemma-4-E4B-it-GGUF:Q4_K_M --dataset data/seed/val.jsonl --no-think`, puis `--name 3b-v0-q4-val --model dantek-3b-v0` (promesse de l'épisode 1 : vitesse du 3B **entraîné**). Le tokenizer de `bench_deck` est celui de Ministral (plafonds approximatifs pour Gemma : le dire). Côté chat : « piégez le bot ».
+6. **Éval** base puis v0 de Gemma sur `eval-v1` ; duel : injection et fait absent non négociables, puis < 15 s à l'écrit sur le Deck, puis la note. Remplir `MODELS.md`. Si Gemma gagne : export GGUF hors live (même chaîne que le 3B, `convert_hf_to_gguf` gère `Gemma4ForConditionalGeneration` ; projecteur audio/vision à part).
+7. **Bonus vocal** (après l'entraînement, 4070 libre) : duel oral Whisper (Deck) + modèle texte contre Gemma qui entend (`~/outils/duel_oral/duel_oral.py` avec `WHISPER_URL=…`) ; puis raccourci **Lancer la voix du bot** et test au bouton « PARLER AU BOT » ; critère < 5 s jusqu'au début de la voix (journal du bot). À faire en live si le temps le permet : **mot d'éveil** (« Dantekos, … » : écoute continue, petit Whisper sur le portable pour repérer le nom).
 
 ### Après le tournoi
 
@@ -307,7 +325,7 @@ Dantek lance, Claude explique le résultat :
 
 ### Steam Deck (configuré le 24/11)
 
-- GGUF installés au live 8 : `hf.co/unsloth/Ministral-3-3B-Instruct-2512-GGUF:Q4_K_M`, `…-8B-…:Q4_K_M`, `hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M` (plus Qwen 3.5 9B d'avant).
+- Modèles installés (27/11) : **`dantek-3b-v0`** (3B v0 fusionné, Q4_K_M) et `hf.co/unsloth/gemma-4-E4B-it-GGUF:Q4_K_M`. Les GGUF de base du live 8 (3B, 8B, Qwen 3.5 4B) et `qwen3.5:9b` ont été supprimés. Whisper : service utilisateur `whisper` (whisper.cpp Vulkan, distrobox `whisper`, port 8178).
 
 - **Deck dédié aux IA** (aucun jeu) : démarre en **mode Bureau** (`steamosctl set-default-login-mode desktop`, retour : `… game`), **Steam ne se lance plus** (`~/.config/autostart/steam.desktop` avec `Hidden=true`, à supprimer pour revenir), **pas de veille sur secteur** (KDE Énergie, `~/.config/powerdevilrc`). Mémoire utilisée après démarrage : **2,0 Gi** (3,0 avant), 12 Gi disponibles. Fermer la fenêtre VS Code SSH pendant les lives (~0,9 Go).
 - Ollama dans `~/.local/bin/ollama`, lancé par un **service utilisateur systemd** `~/.config/systemd/user/ollama.service` (`OLLAMA_HOST=0.0.0.0`, `OLLAMA_IGPU_ENABLE=1`, `OLLAMA_KEEP_ALIVE=-1` pour ne jamais décharger le modèle, `Restart=on-failure`, activé au démarrage ; vérifié après redémarrage). `ollama ps` montre les modèles chargés, `ollama stop <modèle>` en décharge un. Il tourne même sans le bot ; le script de démarrage du bot le réutilise (« Ollama tourne déjà »).
