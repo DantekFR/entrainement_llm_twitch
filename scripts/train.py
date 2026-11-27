@@ -72,9 +72,11 @@ def load_model(config: dict):
         random_state=config["seed"],
     )
 
-    vision_lora = [name for name, _ in model.named_modules() if "lora_A" in name and "vision" in name]
-    if vision_lora:
-        raise ValueError(f"{len(vision_lora)} adaptateurs sur la vision, ex. {vision_lora[0]}")
+    # aucun adaptateur hors de la partie langage (encodeurs d'images et de son)
+    media_lora = [name for name, _ in model.named_modules()
+                  if "lora_A" in name and ("vision" in name or "audio" in name)]
+    if media_lora:
+        raise ValueError(f"{len(media_lora)} adaptateurs sur la vision ou l'audio, ex. {media_lora[0]}")
     return model, tokenizer
 
 def build_trainer(config: dict, model, tokenizer, train_set, val_set, output_dir: Path) -> SFTTrainer:
