@@ -230,3 +230,6 @@ checkpoints/
 *.pt
 *Zone.Identifier
 unsloth_compiled_cache/
+
+# Exemples tirés du vrai chat (messages des viewers) : privés, jamais poussés
+data/live/

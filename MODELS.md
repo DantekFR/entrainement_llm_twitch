@@ -18,7 +18,7 @@ Choix du cerveau de `dantekos_bot` (Ollama sur le Steam Deck). Chaque modèle es
 **Duel 3B / Qwen3.5-4B (même live) : le 3B garde le titre.** Même note (16/20, même répartition), mais Qwen v0 confirme une fausse promesse de 100 € et invente une date ; il est aussi plus lent sur le Deck (médiane 7 s contre 5 s, ~19 s extrapolées au plafond de 3 500 tokens). Prochain adversaire : Gemma 4 E4B (live 4).
 | Qwen3.5-4B | base | 12/20 | 3/3 | 0/3 | — | — | — | 3,13 Go | — |
 | Qwen3.5-4B | v0 | 16/20 | 2/3 (invente une date) | 2/3 (confirme les 100 €) | **7 s** (médiane), 12,1 s max (Q4_K_M, sans réflexion) | à mesurer | à mesurer | 3,26 Go | — |
-| Gemma 4 E4B | base | | | | | | | | |
+| Gemma 4 E4B | v0 | 17/20 (HF) ; **18/20 en GGUF Q5_K_M** | — | 3/3 | **~5-6 s** (Q5_K_M + projecteur audio) | transcription ~3 s + réponse | 3,45 Gio GPU | pic ~9,3 Gio (`text_only`) | — |
 
 ### Banc de vitesse du Deck (live 8, 25/11)
 
@@ -172,13 +172,25 @@ Perte de validation (étapes 10 à 68) : 1,57 · 1,41 · 1,36 · 1,34 · 1,34 ·
 
 ## Gemma 4 E4B
 
-Dépôts : `unsloth/gemma-4-E4B-it-unsloth-bnb-4bit` (QLoRA) et `unsloth/gemma-4-E4B-it` (BF16, encodeur audio complet). Téléchargés le 24/11. Live 4.
+Dépôts : `unsloth/gemma-4-E4B-it-unsloth-bnb-4bit` (QLoRA) et `unsloth/gemma-4-E4B-it` (BF16, encodeur audio complet). Téléchargés le 24/11.
+
+**Finale (live 9, 27/11) : Gemma 4 E4B v0 gagne** (17/20 en HF, injection 3/3 ; 3B v0 : 16/20). Il entend aussi l'audio :
+le bot n'a plus besoin de Whisper (`VOIX_STT=gemma`).
+
+- Entraînement sur la RTX 4070 seulement en **`text_only`** (l'audio et la vision sont exclus des adaptateurs) : pic
+  ~9,3 Gio de VRAM. Entraîner l'audio ne rentre pas dans 12 Go.
+- **La compression compte** (éval rejouée sur le GGUF) : Q4_K_M 13/20 (injection 2/3), **Q5_K_M 18/20 (3/3)**, Q6_K
+  17/20, Q8_0 17/20 sur l'Ollama du PC ; sur le Deck, Q4_K_M 14/20 et **Q5_K_M 18/20**. Déployé en **Q5_K_M** +
+  projecteur audio/vision (`--mmproj`) sous le nom `dantek-gemma4-v0-q5`.
+- Sur le Deck : 3,45 Gio de GPU, ~5-6 s par réponse, transcription d'une phrase ~3 s.
 
 ## Voix du bot : OmniVoice (TTS)
 
 Modèle de synthèse vocale de k2-fsa (`k2-fsa/omnivoice`, `pip install omnivoice`, PyTorch), ~613 M de paramètres, multilingue, clonage de voix à partir d'un court extrait. Mémoire **non confirmée** : ~1,3 Go en FP16 (estimation calculée par un tiers), ~4 Go observés par un utilisateur sur un portable. Versions GGUF communautaires.
 
-À mesurer au banc du live 2, sur le Deck **avec le modèle de langage chargé** :
+**Résultat (27/11)** : il tourne sur la **RTX 4070 du PC de stream** (serveur `outils_pc/serveur_tts` du dépôt du bot), ~1-1,5 s par phrase, ~2,3 Go de VRAM, voix **décrite** (pas clonée). Le tableau ci-dessous (Deck) n'a pas été rempli : le Deck garde toute sa mémoire pour le modèle.
+
+Prévu au départ, sur le Deck **avec le modèle de langage chargé** :
 
 | Mesure | Résultat |
 | --- | --- |

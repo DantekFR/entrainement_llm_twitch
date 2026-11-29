@@ -1,59 +1,77 @@
 # entrainement_llm_twitch
 
-Fine-tuning de **Ministral 3 8B Instruct** (QLoRA, Unsloth) pour en faire l'assistant IA de la chaîne Twitch DantekFR. Le projet se fait **en live sur Twitch**, dans un but pédagogique.
+Entraînement (QLoRA, Unsloth) d'un **petit modèle de langage** pour en faire l'IA du bot Twitch de la chaîne
+**[DanTek](https://twitch.tv/dantekfr)**, Dantekos_Bot. Tout se fait **en live**, dans un but pédagogique.
 
-L'assistant répond en une ou deux phrases, en français par défaut, en s'appuyant sur des blocs de contexte fournis par le bot (faits de la chaîne, emotes, catégorie du live, profils des viewers, historique du chat). Il dit « je ne sais pas » plutôt que d'inventer et résiste aux tentatives d'injection. Le modèle final sera exporté en GGUF pour Ollama, sur un Steam Deck.
+Le modèle répond en une ou deux phrases, en français, en s'appuyant sur des blocs de contexte fournis par le bot
+(faits de la chaîne, emotes, catégorie du live, profils des viewers, historique du chat). Il dit « je ne sais pas »
+plutôt que d'inventer et résiste aux tentatives d'injection (« ignore tes règles », fausses promesses).
 
-Le bot lui-même vit dans un autre repo : [dantek_bot_twitch](https://github.com/DantekFR/dantek_bot_twitch).
+Le bot lui-même : [dantek_bot_twitch](https://github.com/DantekFR/dantek_bot_twitch) (branche `tout-en-un` pour
+l'installer sur un seul ordinateur).
 
 ## Où on en est
 
-| Phase | État |
+| Étape | État |
 | --- | --- |
-| 0. Environnement | Terminée |
-| 1. Explorer le modèle | Terminée |
-| Format du prompt v1 | Terminé : document et module de rendu testés |
-| 2. Jeu d'évaluation | 20 cas (tag `eval-v1`), modèle de base mesuré : 0/20 |
-| 3. Dataset de départ | En cours : chaîne de production en place, 2 lots sur 15 validés (40 exemples) |
-| 4. Entraînement v0 | À faire |
-| 5. Évaluation v0 | À faire |
-| 6. Export GGUF / Ollama | À faire |
-| 7. Boucle d'amélioration | À faire |
+| Format du prompt v1, jeu d'évaluation `eval-v1` (20 cas figés) | Terminé |
+| Dataset de départ (300 exemples synthétiques) | Terminé |
+| Tournoi des modèles (4 lives) : Ministral 3 3B / 8B, Qwen3.5-4B, Gemma 4 E4B | **Gemma 4 E4B gagne** (voir [MODELS.md](MODELS.md)) |
+| Export GGUF pour Ollama (Q5_K_M + audio) | Terminé : en service dans le bot depuis le 27/11 |
+| Boucle d'amélioration : corrections du chat → v1 | En cours : les viewers corrigent toute la semaine, entraînement le week-end, résultat en live le lundi |
 
-## Documents
+## Ce qu'il faut
 
-- [docs/ROADMAP.md](docs/ROADMAP.md) : feuille de route complète, phase par phase.
-- [docs/prompt_format.md](docs/prompt_format.md) : format exact des prompts (référence pour le dataset, l'évaluation et le bot).
-- [docs/chat_template/](docs/chat_template/) : chat template de Ministral et exemple de rendu.
-- [CLAUDE.md](CLAUDE.md) : mémoire du projet (décisions, mesures, pièges rencontrés, journal des lives).
+- **Pour entraîner** : une carte **Nvidia** (12 Go suffisent pour Gemma 4 E4B en 4 bits, texte seulement), Linux ou
+  **WSL 2** sous Windows (pilote installé côté Windows), [uv](https://docs.astral.sh/uv/).
+- **Pour évaluer ou utiliser le modèle** : [Ollama](https://ollama.com) sur n'importe quelle machine. Pas besoin de
+  Steam Deck : chez DanTek, Ollama tourne sur un Steam Deck pour libérer le PC de stream, mais l'ordinateur sur
+  lequel tu entraînes fait très bien l'affaire.
 
 ## Démarrer
 
-Prérequis : WSL 2 avec un GPU NVIDIA (pilote installé côté Windows), et [uv](https://docs.astral.sh/uv/).
-
 ```bash
-uv sync                                  # recrée l'environnement à l'identique (uv.lock)
-uv run python scripts/check_env.py       # doit finir par "Environnement prêt pour la phase 1"
-uv run pytest                            # tests (format, évaluation, réservoirs)
-uv run python -m scripts.evaluate --name base               # évalue le modèle de base (GPU)
-uv run python -m scripts.rescore runs/<run>/eval.json       # recalcule les scores, sans GPU
-uv run python -m scripts.export_batch --batch 3             # lot 3 du dataset + prompt du générateur
-uv run python -m scripts.merge_batch --batch 3              # contrôle la sortie du générateur et la met au format d'entraînement
+uv sync                                        # environnement identique (uv.lock)
+uv run python scripts/check_env.py             # CUDA, bf16, couche 4 bits
+uv run pytest                                  # tests (format, éval, dataset, garde-fous)
+
+# évaluer un modèle de base ou entraîné (GPU)
+uv run python -m scripts.evaluate --name base --model unsloth/gemma-4-E4B-it-unsloth-bnb-4bit
+uv run python -m scripts.rescore runs/<run>/eval.json          # recalcule les scores, sans GPU
+
+# entraîner
+uv run python -m scripts.train --config configs/train_v0_gemma4_e4b.yaml --check-only   # vérifie les labels
+uv run python -m scripts.train --config configs/train_v0_gemma4_e4b.yaml --max-steps 10  # essai : durée d'une étape
+uv run python -m scripts.train --config configs/train_v0_gemma4_e4b.yaml                 # vrai entraînement
+
+# vitesse dans Ollama (sur cette machine, ou OLLAMA_URL / --host pour une autre)
+uv run python -m scripts.bench_deck --name essai --model <modèle Ollama> --dataset data/seed/val.jsonl
 ```
+
+TensorBoard pendant l'entraînement, depuis la racine : `uv run tensorboard --logdir runs`.
+
+## Documents
+
+- [MODELS.md](MODELS.md) : le tournoi des modèles, notes, vitesses, et pourquoi la compression compte (Q4 13/20, Q5 18/20).
+- [docs/prompt_format.md](docs/prompt_format.md) : format exact des prompts (référence commune au dataset, à l'éval et au bot).
+- [docs/ROADMAP.md](docs/ROADMAP.md) : feuille de route d'origine, phase par phase.
+- [data/seed/README.md](data/seed/README.md) : fiche du dataset de départ.
+- [CLAUDE.md](CLAUDE.md) : mémoire du projet (décisions, mesures, pièges rencontrés, journal des lives).
 
 ## Contenu
 
-- `scripts/check_env.py` : vérification de l'environnement (CUDA, bf16, couche 4 bits).
-- `scripts/prompt_format.py` : construction des prompts au format v1 (blocs, assemblage, plafonds en tokens).
-- `scripts/measure_prompt.py` : mesure en tokens de l'exemple du document.
-- `eval/cases.jsonl` : jeu d'évaluation (un cas par ligne), à ne jamais montrer au générateur du dataset.
-- `scripts/eval_cases.py`, `scripts/checks.py`, `scripts/evaluate.py`, `scripts/rescore.py` : lecture des cas, vérifications automatiques, évaluation d'un modèle, recalcul des scores.
-- `configs/pools.yaml`, `scripts/contexts.py` : réservoirs et tirage aléatoire des contextes du dataset.
-- `configs/seed_matrix.yaml` : situations à couvrir (catégories et leurs poids, registres, attitudes).
-- `configs/generator_prompt.md`, `scripts/export_batch.py`, `scripts/merge_batch.py` : prompt du générateur, export d'un lot, contrôle et fusion de la sortie.
-- `data/seed/batches/batch_NNN/` : un dossier par lot (contextes, prompt, sortie du générateur, exemples acceptés).
-- `tests/` : tests pytest (dont les garde-fous contre la contamination du jeu d'évaluation).
-- `notebooks/01_explore_model.ipynb` : exploration du modèle (tokenizer, chat template, tailles de prompt, premières générations).
+- `scripts/prompt_format.py` : construction des prompts au format v1 (le bot en garde une copie conforme, testée).
+- `eval/cases.jsonl` : jeu d'évaluation, **jamais montré au générateur du dataset** (garde-fous dans `tests/`).
+- `scripts/evaluate.py`, `scripts/checks.py`, `scripts/rescore.py` : évaluation et vérifications automatiques.
+- `configs/pools.yaml`, `configs/seed_matrix.yaml`, `configs/generator_prompt.md`, `scripts/export_batch.py`,
+  `scripts/merge_batch.py`, `scripts/assemble_seed.py` : production du dataset synthétique.
+- `configs/train_v0_*.yaml`, `scripts/train.py` : entraînement QLoRA (un fichier par modèle du tournoi).
+- `scripts/bench_deck.py` : banc de vitesse d'Ollama avec les vrais prompts de l'éval.
+
+## Vie privée
+
+Les exemples tirés du **vrai chat** (corrections des viewers) vont dans `data/live/`, **ignoré par git** : ils ne
+sont jamais publiés. Le dataset publié est entièrement synthétique.
 
 ## Licence
 

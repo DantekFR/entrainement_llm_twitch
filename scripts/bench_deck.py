@@ -1,10 +1,13 @@
-"""Banc de vitesse d'Ollama sur le Steam Deck, avec les vrais prompts de l'éval.
+"""Banc de vitesse d'Ollama (chez DanTek : sur le Steam Deck), avec les vrais prompts de l'éval.
+
+Ollama visé : --host, sinon OLLAMA_URL, sinon celui de cette machine (http://127.0.0.1:11434).
 
 Usage : uv run python -m scripts.bench_deck --name 3b-q4 --model hf.co/unsloth/Ministral-3-3B-Instruct-2512-GGUF:Q4_K_M
 """
 
 import argparse
 import json
+import os
 import statistics
 import time
 import urllib.request
@@ -16,7 +19,7 @@ from transformers import AutoTokenizer
 from scripts.eval_cases import case_to_inputs, load_cases
 from scripts.prompt_format import apply_limits, build_messages
 
-DECK_HOST = "http://192.168.1.38:11434"
+DECK_HOST = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
 TOKENIZER_ID = "unsloth/Ministral-3-3B-Instruct-2512-unsloth-bnb-4bit"  # même tokenizer pour le 3B et le 8B
 OPTIONS = {"temperature": 0, "num_predict": 150, "num_ctx": 4096}  # mêmes réglages que l'éval
 WRITTEN_LIMIT_S = 15
