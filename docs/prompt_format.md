@@ -244,3 +244,28 @@ Ce que montre cette réponse :
 - **Souvenir utile** : il fait le lien avec Hollow Knight, qui est dans le profil.
 - **Souvenir hors sujet** : il ne parle pas de Biscotte.
 - **Forme** : deux phrases, pas de markdown, pas de question finale, pas de préfixe `Pixou :`.
+
+## Prompt v2 (19/12/2026) : vitesse et précision
+
+Code : `scripts/prompt_format_v2.py` (autonome, recopié tel quel dans le bot : `ia/prompt_v2.py`).
+Cas de parité pour le bot : `scripts/export_prompt_cases_v2.py`.
+
+**Ordre des blocs, pour le cache du serveur** (Ollama / llama.cpp ne relit que ce qui suit le plus long début
+identique à la requête précédente) :
+
+- system : règles v2, [FAITS DE LA CHAÎNE], [EMOTES DE LA CHAÎNE], [CATÉGORIE DU LIVE] (ne bougent pas) ;
+- user : [HISTORIQUE DU CHAT] (ne fait que s'allonger), puis ce qui change à chaque appel : [MAINTENANT],
+  [PROFILS DES VIEWERS], [TES RÉPONSES RÉCENTES] (si non vide), [RECHERCHE] (si non vide), [MESSAGE DE …].
+
+**Historique** : depuis le début du live, sans les réponses « @pseudo » du bot (elles dépendaient de l'auteur) ;
+coupé par paquets de 25 messages comptés depuis le début (plafond 1 000 tokens) pour que son début reste stable.
+Les réponses récentes du bot à l'auteur (3 au plus, 5 min) vont dans [TES RÉPONSES RÉCENTES].
+
+**Règles** : réponse courte (une phrase le plus souvent), langue du message, stricte seulement sur la chaîne et les
+gens, libre sur le reste, actualité seulement via [RECHERCHE], ne jamais recopier un message, message incompréhensible
+= demander de répéter, une emote au plus.
+
+Simulation d'un live (400 messages, une mention tous les 12, tokenizer de Ministral 3) — tokens à relire par
+question, médiane : v1 1 291 ; v2 392 ; v2 + préchauffage du bot pendant les moments calmes 88.
+
+Le dataset et l'éval doivent être régénérés au format v2 avant l'entraînement v1 du modèle.
