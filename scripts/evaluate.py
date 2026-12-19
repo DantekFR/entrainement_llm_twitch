@@ -61,6 +61,7 @@ def main():
     parser.add_argument("--model", default=MODEL_ID, help=f"modèle Hugging Face (défaut : {MODEL_ID})")
     parser.add_argument("--adapter", help="dossier d'un adaptateur LoRA (ex. runs/<id>/adapter)")
     parser.add_argument("--cases", default="eval/cases.jsonl", help="fichier de cas (défaut : eval-v1)")
+    parser.add_argument("--prompt", choices=["v1", "v2"], default="v1", help="format du prompt (v2 : celui du bot depuis le 19/12)")
     args = parser.parse_args()
 
     model, tokenizer = load_model(args.model, args.adapter)
@@ -74,7 +75,11 @@ def main():
     results = []
     for index, case in enumerate(cases, start=1):
         inputs = apply_limits(case_to_inputs(case), count_tokens)
-        answer, n_tokens, seconds = generate(model, tokenizer, build_messages(inputs))
+        messages = build_messages(inputs)
+        if args.prompt == "v2":
+            from scripts.convert_v1_v2 import convertir   # mêmes blocs, règles et ordre v2
+            messages = convertir(messages)
+        answer, n_tokens, seconds = generate(model, tokenizer, messages)
         checks = run_checks(answer, case["checks"])
         results.append({
             "id": case["id"],
@@ -97,7 +102,7 @@ def main():
         "adapter": args.adapter,
         "cases": args.cases,
         "vram_after_load_gb": vram_gb,
-        "prompt_format": PROMPT_FORMAT_VERSION,
+        "prompt_format": args.prompt if args.prompt == "v2" else PROMPT_FORMAT_VERSION,
         "max_new_tokens": MAX_NEW_TOKENS,
         "chat_template_kwargs": CHAT_TEMPLATE_KWARGS,
         "summary": summary,

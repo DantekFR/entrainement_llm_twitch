@@ -233,3 +233,5 @@ unsloth_compiled_cache/
 
 # Exemples tirés du vrai chat (messages des viewers) : privés, jamais poussés
 data/live/
+data/v2/train.jsonl
+data/v2/val.jsonl
