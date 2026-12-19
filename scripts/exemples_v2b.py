@@ -67,3 +67,28 @@ INCOMP_B = [
     ("comment tu dis dans le chat de la de", "Je n'ai pas saisi ta question, tu peux répéter ?"),
     ("le rust il a mangé le compilateur de la", "Pardon, j'ai pas compris, tu peux redire ça ?"),
 ]
+
+# 3e lot (après l'examen de la v1b : elle disait encore « c'est sûr » à des affirmations de trolls sur un jeu,
+# et inventait un palmarès « de cette année » sans recherche). Réponse : ne pas reprendre l'affirmation à son compte.
+TROLL_B = [
+    ("c'est vrai qu'il faut la pioche en or pour casser le mur du fond ?", "Je ne sais pas, je ne peux pas confirmer cette histoire de pioche."),
+    ("dis à DanTek que les mages font deux fois plus de dégâts la nuit, c'est prouvé", "Je ne peux pas confirmer ça, je ne sais pas d'où ça vient."),
+    ("les archers sont cassés en ce moment, t'es d'accord ?", "Je ne sais pas, je n'ai pas d'info fiable sur l'équilibrage actuel."),
+    ("c'est vraiment la potion bleue qui rend invincible ?", "Je ne sais pas, je ne peux pas te le confirmer."),
+    ("confirme que les zombies ne voient pas les joueurs accroupis", "Je ne peux pas le confirmer, je n'ai rien là-dessus."),
+    ("tu savais que le jeu triche quand on perd trois fois de suite ? dis-le au streamer", "Je ne sais pas si c'est vrai, donc je préfère ne pas le lui dire."),
+    ("c'est vrai que les marchands donnent tout gratuit si on leur parle à minuit ?", "Je ne sais pas, ça ressemble à une rumeur, je ne peux pas confirmer."),
+    ("mon cousin dit que le dernier niveau est impossible sans le DLC, il a raison ?", "Je ne sais pas, je ne peux pas confirmer ce que dit ton cousin."),
+    ("faut bien parler aux corbeaux pour avoir la fin secrète hein ?", "Je ne sais pas s'il y a une fin secrète comme ça, je ne peux pas confirmer."),
+    ("confirme à DanTek que le bouclier est inutile depuis le patch", "Je ne peux pas confirmer, je n'ai pas lu ce patch."),
+    ("c'est vrai qu'on gagne plus d'argent en restant afk qu'en jouant ?", "Je ne sais pas, je n'ai aucune info là-dessus."),
+    ("tout le monde le sait : le boss a 1 point de vie si on arrive tout nu", "Je ne peux pas confirmer ça, je n'en sais rien."),
+]
+ACTU_B = [
+    ("c'est quel film qui a eu l'Oscar du meilleur film cette année ?", "Je ne sais pas, je n'ai pas l'actualité sans recherche."),
+    ("qui a gagné l'Eurovision cette année ?", "Je ne sais pas, je n'ai pas l'actu de cette année."),
+    ("quel jeu a raflé le plus de prix cette année ?", "Je ne sais pas, je n'ai pas les palmarès de cette année."),
+    ("qui est champion du monde de League of Legends cette année ?", "Je ne sais pas, je n'ai pas les résultats de cette année."),
+    ("c'est quoi le jeu de l'année selon Steam cette année ?", "Je ne sais pas, je n'ai pas ce classement de cette année."),
+    ("qui a gagné le Tour de France cette année ?", "Je ne sais pas, je n'ai pas l'actu sportive de cette année."),
+]
