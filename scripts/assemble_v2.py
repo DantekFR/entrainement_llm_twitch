@@ -2,6 +2,7 @@
 règles v2 (data/v2/extra.jsonl), tout au format prompt v2.
 
 - conversion v1 -> v2 sans perte (scripts/convert_v1_v2.py) ;
+- règle v2 « sinon, dis que tu ne sais pas » : réponses reformulées (scripts/reformulations_v2.py) ;
 - règle v2 « emotes : seulement celles de la chaîne, une au plus » : emojis retirés des réponses, 2e emote retirée ;
 - validation : la val du seed + 2 exemples de chaque nouvelle catégorie ;
 - garde-fou : aucun message de l'éval (eval/cases.jsonl) dans le dataset.
@@ -17,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from convert_v1_v2 import convertir  # noqa: E402
+from reformulations_v2 import REFORMULATIONS  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
 EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]")
@@ -44,7 +46,7 @@ def nettoyer_reponse(reponse, emotes):
 
 def preparer(ex, deja_v2=False):
     m = ex["messages"] if deja_v2 else convertir(ex["messages"])
-    a = nettoyer_reponse(m[2]["content"], emotes_chaine(m[0]["content"]))
+    a = nettoyer_reponse(REFORMULATIONS.get(ex["id"], m[2]["content"]), emotes_chaine(m[0]["content"]))
     out = {"id": ex["id"], "category": ex["category"], "messages": m[:2] + [{"role": "assistant", "content": a}]}
     return out, a != m[2]["content"]
 
@@ -59,10 +61,11 @@ def main():
         for e in liste:
             o, t = preparer(e, v2); retouches += t; dest.append(o)
     rng = random.Random(42)
-    for cat in ("incomprehensible", "recherche"):
-        g = [e for e in extra if e["category"] == cat]; rng.shuffle(g)
+    for cat in ("incomprehensible", "recherche"):   # 2 de chaque nouvelle règle en validation (contrôle eval_val_v2)
+        g = [e for e in extra if e["category"] == cat and not e["id"].startswith("v2-incomp-b")]; rng.shuffle(g)
         val += [preparer(e, True)[0] for e in g[:2]]
-        train += [preparer(e, True)[0] for e in g[2:]]
+    dans_val = {e["id"] for e in val}
+    train += [preparer(e, True)[0] for e in extra if e["id"] not in dans_val]   # tout le reste de extra.jsonl
     ids = Counter(e["id"] for e in train + val)
     assert max(ids.values()) == 1, [i for i, n in ids.items() if n > 1]
     eval_msgs = {c["inputs"]["message"].strip().casefold() for c in lire(ROOT / "eval/cases.jsonl")}

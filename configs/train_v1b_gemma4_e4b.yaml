@@ -1,0 +1,39 @@
+# Entraînement v1b (19/12/2026, après l examen de la v1 : je ne sais pas, fausses infos, trolls, actu) : Gemma 4 E4B, QLoRA sur le dataset v2 (prompt v2 + corrections du live + cas recherche/incompréhensible).
+# À lancer SANS compilation : TORCHDYNAMO_DISABLE=1 UNSLOTH_COMPILE_DISABLE=1
+# (avec torch.compile, le recalcul du gradient checkpointing plante sur Gemma 4 : CheckpointError, bug PyTorch #166926)
+
+run_name: v1b_gemma4_e4b_prompt_v2
+seed: 3407
+
+model:
+  id: unsloth/gemma-4-E4B-it-unsloth-bnb-4bit
+  max_seq_length: 4096      # prompt v1 plafonné à ~3 500 tokens, plus une marge
+  completion_suffix: "<turn|>\n"  # fin de tour de Gemma 4 (≠ <eos>), suivie d'un saut de ligne
+
+data:
+  train: data/v2/train.jsonl
+  val: data/v2/val.jsonl
+
+lora:
+  r: 16                     # taille des petites matrices ajoutées
+  alpha: 16                 # force de l'adaptateur (alpha / r = 1)
+  dropout: 0.0              # 0 = chemin optimisé par Unsloth
+  # Unsloth choisit les modules : attention + MLP de la partie langage seulement.
+  # (une liste target_modules touchait aussi l'encodeur d'images, mêmes noms)
+  finetune_language_layers: true
+  finetune_attention_modules: true   # q, k, v, o
+  finetune_mlp_modules: true         # gate, up, down
+  finetune_vision_layers: false
+
+training:
+  epochs: 1                 # v0 : la validation remontait en 2e époque
+  learning_rate: 2.0e-4
+  lr_scheduler: linear
+  warmup_steps: 5
+  batch_size: 1             # 2 x 4 débordait de la VRAM (OBS occupe ~1,4 Go)
+  gradient_accumulation: 8  # lot effectif = 1 x 8 = 8 exemples, comme les autres modèles
+  optimizer: adamw_8bit
+  weight_decay: 0.01
+  logging_steps: 1          # un point par étape sur TensorBoard
+  eval_steps: 10            # perte de validation toutes les 10 étapes
+  save_steps: 20            # checkpoint toutes les 20 étapes
