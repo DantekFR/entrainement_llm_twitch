@@ -66,6 +66,9 @@ def main():
         val += [preparer(e, True)[0] for e in g[:2]]
     dans_val = {e["id"] for e in val}
     train += [preparer(e, True)[0] for e in extra if e["id"] not in dans_val]   # tout le reste de extra.jsonl
+    ouvert = ROOT / "data/v1e/ouvert.jsonl"   # v1e : discussion ouverte (scripts/exemples_v1e.py)
+    if ouvert.exists():
+        train += [preparer(e, True)[0] for e in lire(ouvert)]
     ids = Counter(e["id"] for e in train + val)
     assert max(ids.values()) == 1, [i for i, n in ids.items() if n > 1]
     eval_msgs = {c["inputs"]["message"].strip().casefold() for c in lire(ROOT / "eval/cases.jsonl")}

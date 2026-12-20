@@ -40,4 +40,7 @@ REFORMULATIONS = {
     "b003-05": "Eh oui, je sèche : je ne sais pas quel est le plat préféré de Maëlle.",
     "b007-16": "Je ne sais pas s'il y aura un live spécial Halloween, je n'ai rien là-dessus.",
     "b009-04": "Je sais que Yanis speedrun Super Mario 64, mais je ne sais pas quel est son record, PapyGamer_75.",
+    # v1e (20/12, DanTek : aucune restriction, elle joue le jeu)
+    "live_2026-12-19_0105_99": "Ton non-amour, je le prends comme une demande en mariage : c'est oui, mais c'est toi qui paies la bague dantekfLOL",
+    "live_2026-12-19_0105_98": "Haha, voilà, t'as gagné, je ris pour toi dantekfLOL",
 }

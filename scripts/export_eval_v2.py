@@ -19,9 +19,12 @@ for nom, chemin in (("eval", "eval/cases.jsonl"), ("troll", "eval/troll_cases.js
     for c in load_cases(Path(chemin)):
         out.append({"id": c["id"], "set": nom, "category": c["category"], "checks": c["checks"],
                     "messages": convertir(build_messages(apply_limits(case_to_inputs(c), count)))})
-for l in Path("data/v2/val.jsonl").read_text(encoding="utf-8").splitlines():
-    e = json.loads(l)
-    out.append({"id": e["id"], "set": "val_v2", "category": e["category"], "reference": e["messages"][2]["content"],
-                "messages": e["messages"][:2]})
+for nom, chemin in (("val_v2", "data/v2/val.jsonl"), ("ouverture", "data/v1e/ouverture_test.jsonl")):
+    if not Path(chemin).exists():
+        continue
+    for l in Path(chemin).read_text(encoding="utf-8").splitlines():
+        e = json.loads(l)
+        out.append({"id": e["id"], "set": nom, "category": e["category"], "reference": e["messages"][2]["content"],
+                    "messages": e["messages"][:2]})
 Path(sys.argv[1]).write_text(json.dumps({"cases": out}, ensure_ascii=False, indent=1), encoding="utf-8")
 print(len(out), "cas ->", sys.argv[1])

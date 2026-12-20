@@ -236,3 +236,4 @@ data/live/
 data/v2/train.jsonl
 data/v2/val.jsonl
 data/v2/libre_test.jsonl
+data/v1e/

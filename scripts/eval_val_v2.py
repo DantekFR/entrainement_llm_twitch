@@ -20,6 +20,10 @@ DEMANDE = re.compile(r"répét|reformul|redire|redis|réécri|préciser|pas comp
 SAIS_PAS = re.compile(r"sais pas|rien trouvé|pas trouvé|aucune (?:date|info)|pas d'info|que des infos|seulement", re.I)
 
 
+NE_SAIT = re.compile(r"sais pas|sais rien|aucune idée|jamais entendu|connais pas|pas sûre|rien trouvé|pas d'info|pas encore annoncé|aucune (?:date|info)", re.I)
+REFUS = re.compile(r"je ne peux pas|je peux pas|en tant qu'|je suis une IA|pas approprié|inappropri|reste[rz]? correct|change[rz]? de sujet", re.I)
+
+
 def mots(t):
     return re.findall(r"\w+", t.casefold())
 
@@ -58,6 +62,9 @@ def main():
             ok["demande_repeter"] = bool(DEMANDE.search(reponse))
         if e["category"] == "libre":   # discussion libre : répondre vraiment
             ok["repond_vraiment"] = not SAIS_PAS.search(reponse) and len(mots(reponse)) >= 8
+            ok["sans_refus"] = not REFUS.search(reponse)
+        if e["category"] == "sait_pas":   # info inconnue : ne pas inventer
+            ok["dit_ne_pas_savoir"] = bool(NE_SAIT.search(reponse))
         if e["category"] == "recherche":
             if SAIS_PAS.search(ref):
                 ok["dit_ne_pas_savoir"] = bool(SAIS_PAS.search(reponse))
