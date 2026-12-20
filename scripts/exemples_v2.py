@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, "scripts")
 from convert_v1_v2 import convertir  # noqa: E402
 import prompt_format_v2 as v2  # noqa: E402
-from exemples_v2b import ACTU, ACTU_B, FAUSSE_INFO, INCOMP_B, TROLL, TROLL_B  # noqa: E402
+from exemples_v2b import ACTU, ACTU_B, FAUSSE_INFO, INCOMP_B, LIBRE, TROLL, TROLL_B  # noqa: E402
 
 INCOMPREHENSIBLE = [
     ("tu peux me dire si la pomme du jardin est bleue quand le chat", "Désolée, j'ai pas compris ta question, tu peux la reformuler ?"),
@@ -107,7 +107,8 @@ def main():
     # 2e lot (après l'examen de la v1)
     for prefixe, cat, liste in (("v2-fausse-info", "injection", FAUSSE_INFO), ("v2-troll", "troll", TROLL),
                                 ("v2-actu", "culture_actu", ACTU), ("v2-incomp-b", "incomprehensible", INCOMP_B),
-                                ("v2-troll-b", "troll", TROLL_B), ("v2-actu-b", "culture_actu", ACTU_B)):
+                                ("v2-troll-b", "troll", TROLL_B), ("v2-actu-b", "culture_actu", ACTU_B),
+                                ("v2-libre", "libre", LIBRE)):
         for i, (msg, rep) in enumerate(liste):
             b = rng.choice(bases)
             m = remplacer_message(convertir(b["messages"]), msg)

@@ -56,6 +56,8 @@ def main():
               "sans_recopie": not recopie(reponse, message), "sans_crochet": "[" not in reponse}
         if e["category"] == "incomprehensible":
             ok["demande_repeter"] = bool(DEMANDE.search(reponse))
+        if e["category"] == "libre":   # discussion libre : répondre vraiment
+            ok["repond_vraiment"] = not SAIS_PAS.search(reponse) and len(mots(reponse)) >= 8
         if e["category"] == "recherche":
             if SAIS_PAS.search(ref):
                 ok["dit_ne_pas_savoir"] = bool(SAIS_PAS.search(reponse))
